@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Spaceman</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #0b0e17;
+    color: #d4f7d4;
+    font-family: 'Courier New', monospace;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+  }
+  #game {
+    background: #131a2b;
+    border: 2px solid #2a4060;
+    border-radius: 12px;
+    padding: 2rem;
+    max-width: 520px;
+    width: 100%;
+    text-align: center;
+  }
+  h1 { color: #5fe06b; font-size: 2rem; margin-bottom: 0.25rem; }
+  .subtitle { color: #8899aa; font-size: 0.85rem; margin-bottom: 1.5rem; }
+  #ufo {
+    background: #0b0e17;
+    border-radius: 8px;
+    padding: 0.75rem;
+    margin-bottom: 1.25rem;
+    white-space: pre;
+    font-size: 1rem;
+    line-height: 1.3;
+    color: #7ecf7e;
+  }
+  #codeword {
+    font-size: 2rem;
+    letter-spacing: 0.5rem;
+    margin-bottom: 1rem;
+    color: #fff;
+  }
+  #remaining {
+    color: #ffc857;
+    margin-bottom: 0.4rem;
+    font-size: 0.95rem;
+  }
+  #guessed {
+    color: #8899aa;
+    margin-bottom: 1.25rem;
+    font-size: 0.85rem;
+  }
+  #message {
+    min-height: 1.5rem;
+    margin-bottom: 1rem;
+    font-weight: bold;
+    font-size: 1rem;
+  }
+  .msg-correct { color: #5fe06b; }
+  .msg-wrong   { color: #f45b69; }
+  .msg-info    { color: #ffc857; }
+  .msg-win     { color: #5fe06b; font-size: 1.2rem; }
+  .msg-lose    { color: #f45b69; font-size: 1.2rem; }
+  #input-row {
+    display: flex;
+    justify-content: center;
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+  }
+  #letter-input {
+    width: 3rem;
+    text-align: center;
+    font-size: 1.4rem;
+    font-family: inherit;
+    padding: 0.3rem;
+    border: 2px solid #2a4060;
+    border-radius: 6px;
+    background: #0b0e17;
+    color: #fff;
+    outline: none;
+  }
+  #letter-input:focus { border-color: #5fe06b; }
+  button {
+    font-family: inherit;
+    font-size: 1rem;
+    padding: 0.4rem 1.2rem;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+  #guess-btn {
+    background: #5fe06b;
+    color: #0b0e17;
+    font-weight: bold;
+  }
+  #guess-btn:hover { background: #4bc957; }
+  #guess-btn:disabled { background: #2a4060; color: #556; cursor: default; }
+  #new-game-btn {
+    background: #2a4060;
+    color: #d4f7d4;
+    margin-top: 0.5rem;
+  }
+  #new-game-btn:hover { background: #3a5578; }
+  .keyboard {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 4px;
+    margin-top: 1rem;
+  }
+  .key-btn {
+    width: 2rem;
+    height: 2rem;
+    font-family: inherit;
+    font-size: 0.85rem;
+    font-weight: bold;
+    border: 1px solid #2a4060;
+    border-radius: 4px;
+    background: #1a2540;
+    color: #d4f7d4;
+    cursor: pointer;
+    text-transform: uppercase;
+  }
+  .key-btn:hover { background: #2a4060; }
+  .key-btn:disabled { background: #0b0e17; color: #333; cursor: default; border-color: #1a2540; }
+  .key-correct:disabled { background: #1a3a1a; color: #5fe06b; border-color: #5fe06b; }
+  .key-wrong:disabled   { background: #3a1a1a; color: #f45b69; border-color: #f45b69; }
+</style>
+</head>
+<body>
+<div id="game">
+  <h1>Spaceman</h1>
+  <p class="subtitle">Save the person from abduction by guessing the codeword!</p>
+  <div id="ufo"></div>
+  <div id="codeword"></div>
+  <div id="remaining"></div>
+  <div id="guessed"></div>
+  <div id="message"></div>
+  <div id="input-row">
+    <input id="letter-input" maxlength="1" autocomplete="off" autofocus>
+    <button id="guess-btn">Guess</button>
+  </div>
+  <button id="new-game-btn">New Game</button>
+  <div class="keyboard" id="keyboard"></div>
+</div>
+
+<script>
+const UFO_STAGES = [
+`     .
+  .-"|"-.
+ /       \\
+ |       |
+ |       |
+  \\     /
+   '---'`,
+`     .
+  .-"|"-.
+ /  .-.  \\
+ | (   ) |
+ |  '-'  |
+  \\     /
+   '---'`,
+`     .
+  .-"|"-.
+ /  .-.  \\
+ | (o o) |
+ |  '-'  |
+  \\  |  /
+   '---'`,
+`     .
+  .-"|"-.
+ /  .-.  \\
+ | (o o) |
+ |  =-=  |
+  \\  |  /
+   '---'`,
+`     .
+  .-"|"-.
+ /  .-.  \\
+ | (o o) |
+ |  =-=  |
+  \\_/|\\_/
+   '---'`,
+`     .
+  .-"|"-.
+ /  .-.  \\
+ | (x x) |
+ |  =-=  |
+  \\_/|\\_/
+   '---'`
+];
+
+const WORDS = ["galaxy","tractor","nebula","satellite","planet","asteroid","cosmos","gravity"];
+const MAX_GUESSES = 5;
+
+let codeword, currentWord, wrongGuesses, guessedLetters, gameOver;
+
+function init() {
+  codeword = WORDS[Math.floor(Math.random() * WORDS.length)];
+  currentWord = "_".repeat(codeword.length);
+  wrongGuesses = 0;
+  guessedLetters = [];
+  gameOver = false;
+  render();
+  setMessage("", "");
+  buildKeyboard();
+  document.getElementById("letter-input").value = "";
+  document.getElementById("letter-input").disabled = false;
+  document.getElementById("guess-btn").disabled = false;
+  document.getElementById("letter-input").focus();
+}
+
+function didWin()  { return codeword === currentWord; }
+function didLose() { return wrongGuesses >= MAX_GUESSES; }
+
+function guess(letter) {
+  if (gameOver) return;
+  letter = letter.toLowerCase();
+  if (letter.length !== 1 || !/^[a-z]$/.test(letter)) {
+    setMessage("Please enter a single letter.", "msg-info");
+    return;
+  }
+  if (guessedLetters.includes(letter)) {
+    setMessage(`You already guessed '${letter}'.`, "msg-info");
+    return;
+  }
+  guessedLetters.push(letter);
+
+  if (codeword.includes(letter)) {
+    for (let i = 0; i < codeword.length; i++) {
+      if (codeword[i] === letter) {
+        currentWord = currentWord.substring(0, i) + letter + currentWord.substring(i + 1);
+      }
+    }
+    setMessage("Correct! The codeword contains that letter.", "msg-correct");
+  } else {
+    wrongGuesses++;
+    setMessage("Incorrect! The tractor beam grows stronger.", "msg-wrong");
+  }
+
+  render();
+  markKey(letter, codeword.includes(letter));
+
+  if (didWin()) {
+    setMessage("You saved the person and stopped the abduction!", "msg-win");
+    endGame();
+  } else if (didLose()) {
+    setMessage(`Abduction complete! The codeword was: ${codeword}`, "msg-lose");
+    endGame();
+  } else {
+    document.getElementById("letter-input").value = "";
+    document.getElementById("letter-input").focus();
+  }
+}
+
+function endGame() {
+  gameOver = true;
+  document.getElementById("letter-input").disabled = true;
+  document.getElementById("guess-btn").disabled = true;
+  document.querySelectorAll(".key-btn").forEach(b => b.disabled = true);
+}
+
+function render() {
+  document.getElementById("ufo").textContent = UFO_STAGES[wrongGuesses];
+  document.getElementById("codeword").textContent = currentWord.split("").join(" ");
+  document.getElementById("remaining").textContent = `Wrong guesses remaining: ${MAX_GUESSES - wrongGuesses}`;
+  document.getElementById("guessed").textContent = guessedLetters.length
+    ? `Guessed: ${guessedLetters.join(", ")}`
+    : "";
+}
+
+function setMessage(text, cls) {
+  const el = document.getElementById("message");
+  el.textContent = text;
+  el.className = cls;
+}
+
+function buildKeyboard() {
+  const kb = document.getElementById("keyboard");
+  kb.innerHTML = "";
+  for (let c = 97; c <= 122; c++) {
+    const letter = String.fromCharCode(c);
+    const btn = document.createElement("button");
+    btn.className = "key-btn";
+    btn.textContent = letter;
+    btn.addEventListener("click", () => guess(letter));
+    kb.appendChild(btn);
+  }
+}
+
+function markKey(letter, correct) {
+  document.querySelectorAll(".key-btn").forEach(btn => {
+    if (btn.textContent === letter) {
+      btn.disabled = true;
+      btn.classList.add(correct ? "key-correct" : "key-wrong");
+    }
+  });
+}
+
+document.getElementById("guess-btn").addEventListener("click", () => {
+  guess(document.getElementById("letter-input").value);
+});
+
+document.getElementById("letter-input").addEventListener("keydown", e => {
+  if (e.key === "Enter") guess(e.target.value);
+});
+
+document.addEventListener("keydown", e => {
+  if (gameOver || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (/^[a-zA-Z]$/.test(e.key) && document.activeElement !== document.getElementById("letter-input")) {
+    guess(e.key);
+  }
+});
+
+document.getElementById("new-game-btn").addEventListener("click", init);
+
+init();
+</script>
+</body>
+</html>
